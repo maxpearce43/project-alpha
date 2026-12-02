@@ -45,3 +45,11 @@ implemented - what it does, its complexity, and why that is fast enough here.>
 > them in together, and fill in the slices table in `CONTRIBUTIONS.md` at the same time.
 > From Milestone 1 on, grow "The application" and "Running it" into a real README for your
 > project, and keep the team table, the tech plan, and these pointers.
+
+Big-O Analysis
+
+Let n represent the number of columns or rows being checked.
+
+The algorithm checks each available column for a possible winning move. Each simulated move checks the board in a fixed number of directions, taking O(n) time.
+
+Since the algorithm checks up to n columns, the overall time complexity is O(n²).
