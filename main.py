@@ -7,6 +7,8 @@ Run `python main.py --help` for options. Game/save-resume and high-score feature
 import argparse
 import json
 
+from client import run_client
+
 EMPTY = "-"
 DIRECTIONS = [(0, 1), (1, 0), (1, 1), (-1, 1)]  # horizontal, vertical, two diagonals
 
@@ -310,6 +312,8 @@ def play(board, board_file, leaderboard, scores_file, player="X", vs_computer=Fa
                 leaderboard.record_result("Computer", "draw")
                 leaderboard.save(scores_file)
                 return
+        else:
+            player = "O" if player == "X" else "X"
 
 
 
@@ -322,7 +326,8 @@ def menu(args):
         print("2. Load board from file")
         print("3. High scores")
         print("4. Play against computer")
-        print("5. Quit")
+        print("5. Play online (multiplayer)")
+        print("6. Quit")
 
         choice = input("> ").strip()
         if choice == "1":
@@ -346,9 +351,26 @@ def menu(args):
                 vs_computer=True        
     )
         elif choice == "5":
+            play_online()
+        elif choice == "6":
             return
         else:
-            print("Choose 1, 2, 3, 4 or 5")
+            print("Choose 1, 2, 3, 4, 5 or 6")
+
+
+def play_online():
+    """Ask for server details, then hand over to the network client (client.py)."""
+    host = input("Server host [127.0.0.1]: ").strip() or "127.0.0.1"
+    port_text = input("Server port [5000]: ").strip() or "5000"
+    if not port_text.isdigit():
+        print("Port must be a number.")
+        return
+    name = input("Your name [Player]: ").strip() or "Player"
+    mode = input("Mode - pvp or ai [pvp]: ").strip().lower() or "pvp"
+    if mode not in ("pvp", "ai"):
+        print("Mode must be 'pvp' or 'ai'.")
+        return
+    run_client(host, int(port_text), name, mode)
 
 
 def main():
