@@ -23,7 +23,7 @@ in - the rest of this file is one row per member, per milestone, against their s
 |---------|------------------------------|
 | Zain Saleem | <feature> |
 | Vincent Hung | <feature> |
-| Max Pearce | Board & rules; concurrent multiplayer server/client, socket protocol, matchmaking/turn queues, minimax move hint |
+| Max Pearce | Board and rules: `Board` class, win detection, board-size options, board display |
 | Priye Ikiriko | Move history stack, greedy AI opponent, and leaderboard |
 
 
@@ -83,19 +83,5 @@ Worked example:
 | Zain Saleem |                |                    |         |             |
 | Vincent Hung |                |                    |         |             |
 | Priye Ikiriko | 8f8b5c9 | 8f8b5c9, 092337e |         |             |
-| Max Pearce | 764996f | 1643a09 | 60e4a06, 764996f | 764996f, 9161cda |
-
-<!-- Max:
-     Data structure - 764996f: `server.py` FIFO `MatchManager.waiting_queue` (collections.deque,
-       append/popleft) for matchmaking; per-room `GameRoom.turn_queue` deque rotated by
-       `advance_turn`/`rewind_turn`; undo pops the `MoveHistory` stack via `Board.undo_move`.
-     Algorithm strategy - 1643a09: `hint.py` `suggest_best_move` + `_minimax` (depth-limited
-       minimax backtracking with alpha-beta pruning, centre-first ordering), `score_board`
-       heuristic; Big-O in the module docstring and README "Big-O note".
-     Sockets - 60e4a06: `protocol.py` `send_json`/`read_messages` (NDJSON over TCP);
-       764996f: `server.py` `Connect4Server.start`/`_accept_loop` (bind/listen/accept),
-       `client.py` `Connect4Client.connect`/`send`/`_listen_loop`.
-     Concurrency - 764996f: `server.py` one `_client_worker` thread per client, `state_lock`,
-       per-room `GameRoom.lock`, `leaderboard_lock`, per-session `send_lock`, `shutdown_event`,
-       unlocked hint snapshot in `_on_hint`; `client.py` receiver thread + `print_lock`;
-       9161cda: `tests/test_concurrency.py` (concurrent rooms, Barrier move race, disconnects). -->
+| Max Pearce |                |                    |         |             |
+| <name>  |                |                    |         |             |
