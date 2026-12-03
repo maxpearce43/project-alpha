@@ -1,7 +1,7 @@
 """Concurrent Connect 4 server: one worker thread per client, many games at once.
 
 Run `python3 server.py --help` for options. Clients speak the NDJSON protocol in
-protocol.py (use client.py, or option 5 in main.py's menu).
+protocol.py. Run `python3 client.py --help` for client options.
 
 Lock order (never acquired in reverse, never nested beyond this order, so no deadlock):
   MatchManager.state_lock -> release -> GameRoom.lock -> release

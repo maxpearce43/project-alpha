@@ -28,8 +28,7 @@ Note:  Be sure to [add all of the group members to as collaborators on this repo
 
 Python 3.9+, standard library only. Run everything from the repository root.
 
-**Local game** (two players at one keyboard, or versus the computer; menu option 5 joins
-an online server):
+**Local game** (two players at one keyboard, or versus the computer):
 
 ```
 python3 main.py                       # options: --rows --cols --connect --scores-file --board-file
@@ -150,11 +149,6 @@ flowchart TD
 
 Let R be rows, C columns (6 x 7 by default) and d the search depth.
 
-- **Greedy computer opponent** (`Board.choose_computer_move`, Priye): for each column it
-  drops a piece and checks for a win, then undoes it - first for its own win, then to block
-  the opponent's, else it plays closest to the centre. Each win check walks the 4
-  directions out from one cell, O(max(R, C)), so a move costs **O(C * max(R, C))** -
-  O(n^2) with n = max(R, C). About 2 x 7 x 4 short walks per move: instant.
 - **Minimax move hint** (`hint.suggest_best_move`, Max): a backtracking search - try a
   move, recurse on the opponent's best reply, undo, try the next - to depth d = 4, scoring
   each leaf by scanning every connect-4 window. Worst case **O(C^d * R * C)** time and
@@ -176,3 +170,11 @@ Let R be rows, C columns (6 x 7 by default) and d the search depth.
 > them in together, and fill in the slices table in `CONTRIBUTIONS.md` at the same time.
 > From Milestone 1 on, grow "The application" and "Running it" into a real README for your
 > project, and keep the team table, the tech plan, and these pointers.
+
+Big-O Analysis
+
+Let n represent the number of columns or rows being checked.
+
+The algorithm checks each available column for a possible winning move. Each simulated move checks the board in a fixed number of directions, taking O(n) time.
+
+Since the algorithm checks up to n columns, the overall time complexity is O(n²).
