@@ -2,11 +2,11 @@
 
 ## The application
 
-A networked, multi-user **Connect 4**: a concurrent TCP server hosts many games at once,
-and players connect from their own terminals to be matched against another person (PvP)
-or the computer (PvAI). Players can chat mid-game, undo moves, ask for a minimax move hint
-and check a persistent leaderboard. The original single-machine game (two players at one
-keyboard, or versus the computer) still runs from `main.py`.
+A concurrent TCP server hosts many **Connect 4** games at once. From your terminal, you
+can play against another person (PvP), play the computer (PvAI), or watch a live game.
+Players can undo moves, ask for a minimax hint, and request rematches. Players and
+spectators can chat, review move history, and check the persistent leaderboard. Local
+two-player and computer games run from `main.py`.
 
 ## The team
 
@@ -28,35 +28,56 @@ Note:  Be sure to [add all of the group members to as collaborators on this repo
 
 Python 3.9+, standard library only. Run everything from the repository root.
 
-**Local game** (two players at one keyboard, or versus the computer):
+**Local game.** Run `main.py` for the standard menu. The optional `local_extras.py`
+menu adds BST high scores, AI difficulty, and online setup.
 
 ```
-python3 main.py                       # options: --rows --cols --connect --scores-file --board-file
+python3 main.py
+python3 local_extras.py --difficulty medium
 ```
 
-**Online play** - start the server once, then connect two or more clients, each in its
-own terminal (or on another machine with `--host <server-ip>`; start the server with
-`--host 0.0.0.0` to accept remote players):
+Both launchers accept `--rows`, `--cols`, `--connect`, `--scores-file`, and `--board-file`.
+
+**Online play.** Start the server once and run each client in its own terminal. To
+accept players on other machines, start the server with `--host 0.0.0.0` and connect
+clients with `--host <server-ip>`.
 
 ```
-python3 server.py --port 5000          # options: --host --rows --cols --connect --scores-file
+python3 server.py --port 5000 --turn-timeout 30
 python3 client.py --name Max --mode pvp
 python3 client.py --name Alex --mode pvp     # paired with Max (first come, first served)
-python3 client.py --name Guest --mode ai     # plays the computer at the same time
+python3 client.py --name Guest --mode ai --difficulty hard
+python3 client.py --name Viewer --mode spectate --room 1 --no-color
 ```
 
-In-game commands (type one, then Enter):
+The server's `--turn-timeout` sets the time per PvP turn in seconds. It defaults to
+`0` (disabled). Board and storage options include `--rows`, `--cols`, `--connect`, and
+`--scores-file`.
+
+Set `--difficulty {easy,medium,hard}` in `local_extras.py` or in the online client.
+Both default to `medium`. In `--mode spectate`, use `--room <id>` to watch a specific
+room, or skip it to list live rooms on connect. `--no-color` disables ANSI colors, as
+do `NO_COLOR` and output redirected from a terminal.
+
+Type an in-game command and press Enter.
 
 | Command | Action |
 |---------|--------|
-| `1`-`7` | drop a piece in that column |
+| `1`-`N` | drop a piece in that column (default `N` is 7) |
 | `u` | undo your last move (versus the computer: your move and its reply) |
 | `h` | hint - the minimax search suggests a column |
-| `l` | show the leaderboard |
-| `c <msg>` | chat with your opponent (works on either player's turn) |
-| `q` | quit (your opponent is told immediately) |
+| `m` | show the room's move history |
+| `l` | show the leaderboard by wins |
+| `lw` | show the leaderboard by win rate |
+| `c <msg>` | chat with players and spectators on either player's turn |
+| `r` | list live rooms |
+| `w <id>` | watch a room (also accepts `w<id>`) |
+| `n` | request or accept a rematch after a game |
+| `s` | show live server statistics |
+| `q` | quit (leaving an active game notifies your opponent and spectators) |
 
-**Tests** (start a real server on a free port; nothing is written to the repository):
+**Tests.** The concurrency tests start a real server on a free port and save scores
+in a temporary directory.
 
 ```
 python3 -m unittest discover -s tests -v
@@ -68,23 +89,28 @@ python3 -m unittest discover -s tests -v
 
 | Piece | File | Job |
 |-------|------|-----|
-| Client | `client.py` | two threads: the main thread reads commands, a daemon receiver prints server messages as they arrive |
+| Client | `client.py` | the main thread reads commands while a daemon receiver prints server messages |
+| Terminal UI | `ansi_ui.py` | Unicode box-drawn boards, last-move highlights, badges, and banners with a plain fallback for non-TTY output |
 | Protocol | `protocol.py` | newline-delimited JSON over TCP: one JSON object per line, every message has a `type` |
 | Server | `server.py` | `Connect4Server` accepts connections and starts one worker thread per client; `MatchManager` holds matchmaking, rooms and the leaderboard |
-| Engine | `main.py` | `Board` (rules, win check, undo), `MoveHistory`, greedy computer player, `Leaderboard` |
+| Engine | `main.py` | `Board` (rules, win check, undo), `MoveHistory`, and persistent `Leaderboard` |
+| Local extras | `local_extras.py` | menu for AI difficulty, BST high scores, and online setup built on the local engine |
+| Computer opponent | `ai_levels.py` | easy takes immediate wins or plays randomly, medium plays greedily, and hard uses depth-limited alpha-beta minimax |
 | Hints | `hint.py` | depth-limited minimax with alpha-beta pruning, run on a copy of the board |
-| Storage | `scores.json` | the leaderboard, written by the server after every finished game |
+| Rankings | `rankings.py` | `LeaderboardBST` ranks by wins and recursive `merge_sort_standings` supports sorting by win rate |
+| Storage | `scores.json` | player names mapped to wins, losses, and draws |
 
-Client to server messages: `hello`, `move`, `undo`, `hint`, `leaderboard`, `chat`, `quit`.
-Server to client: `welcome`, `waiting`, `match_start`, `board_update`, `game_over`, `hint`,
-`leaderboard`, `chat`, `error`. Bad input (malformed JSON, a full column, moving out of
-turn) gets an `error` reply and never crashes the server.
+Clients send `hello`, `move`, `undo`, `hint`, `history`, `leaderboard`, `chat`, `rooms`,
+`spectate`, `rematch`, `stats`, and `quit`. The server sends `welcome`, `waiting`,
+`match_start`, `spectate_start`, `board_update`, `game_over`, `hint`, `history`,
+`leaderboard`, `chat`, `rooms`, `rematch`, `rematch_offered`, `stats`, `timer_warning`,
+and `error`. Invalid inputs such as moving out of turn get an `error` reply.
 
 ```mermaid
 flowchart TD
     subgraph Clients["Concurrent clients · client.py"]
-        C["Client 1 (Max), Client 2 (Alex), and more"]
-        C --> I["Main thread · input loop<br/>1–7 move · u undo · h hint · l leaderboard · c chat · q quit"]
+        C["Players and spectators"]
+        C --> I["Main thread · input loop"]
         C --> R["Daemon receiver · _listen_loop<br/>Renders live via print_lock while input continues"]
     end
 
@@ -93,21 +119,22 @@ flowchart TD
     A -->|"starts one daemon ClientWorker per connection"| W["Worker Threads #1, #2, … #N"]
     TCP -->|"client NDJSON · read_messages"| W
     W -->|"commands / disconnect"| S
+    T["TurnTimer daemon"] -->|"checks PvP turn deadlines when enabled"| P
 
     subgraph MM["MatchManager"]
         S["state_lock · clients, rooms, FIFO waiting_queue"]
-        S -->|"PvP pairs two clients and releases state_lock"| P["Room #1 · room.lock<br/>Board, turn_queue deque, MoveHistory stack"]
-        S -->|"More PvP pairs or immediate mode=ai room"| Q["Room #2 / PvAI · independent room.lock<br/>PvAI runs choose_computer_move; hints run unlocked on snapshot"]
+        S -->|"PvP matchmaking"| P["PvP room · room.lock<br/>Board, turn queue, move history, spectators, recent chat"]
+        S -->|"Immediate computer game"| Q["PvAI room · independent room.lock<br/>AI uses the room's selected difficulty"]
         P -->|"release room.lock · game ends"| L["leaderboard_lock<br/>Leaderboard updates and scores.json writes"]
         Q -->|"release room.lock · game ends"| L
-        S -->|"after disconnect cleanup"| B["Live events · each recipient's send_lock"]
+        S -->|"after disconnect cleanup"| B["Live events to players and spectators<br/>Each recipient has its own send_lock"]
         P -->|"after room update"| B
         Q -->|"after room update"| B
         L -->|"game-over events"| B
     end
 
     B -->|"send_json"| TCP
-    TCP -->|"read_messages · match_start, board_update,<br/>hint, chat, leaderboard, game_over"| R
+    TCP -->|"read_messages · room updates and command replies"| R
     MM -.-> O["Strict order · state_lock → release → room.lock<br/>→ release → leaderboard_lock → per-client send_lock"]
 ```
 
@@ -123,6 +150,16 @@ flowchart TD
   independent: games in different rooms run in parallel.
 - **Hints run unlocked.** The worker holds `room.lock` only long enough to copy the board,
   then runs the minimax search on the copy, so a hint never stalls the game or the server.
+- **Spectator fan-out.** A room worker captures the recipients and game state under
+  `room.lock` and releases it before sending live board, chat, and game-over events to
+  players and spectators. New spectators receive the current board and up to 20 recent
+  chat messages.
+- **Rematches.** A finished PvP room restarts when both players request a rematch.
+  The players swap pieces, the board resets, and spectators stay in the room.
+  A PvAI rematch starts on the player's request with the same difficulty.
+- **Turn timer.** When enabled, the `TurnTimer` daemon checks active PvP rooms for
+  warnings and expired turns. It uses `shutdown_event.wait(...)` between checks so
+  it can wake promptly at shutdown.
 - **`leaderboard_lock`** serializes leaderboard updates and `scores.json` writes when two
   games finish at once.
 - **Per-client `send_lock`** stops two threads (say, a chat and a move update) from
@@ -143,20 +180,31 @@ flowchart TD
 | Stack (`MoveHistory`) | `Board.history` | undo pops the most recent move first | push/pop O(1) |
 | FIFO queue (`collections.deque`) | `MatchManager.waiting_queue` | players are paired first come, first served | append/popleft O(1) |
 | Turn queue (`collections.deque(["X", "O"])`) | `GameRoom.turn_queue` | front is whose turn it is; `rotate(-1)` advances, `rotate(1)` rewinds on undo | rotate O(1) |
+| Bounded deque (`collections.deque(maxlen=20)`) | `GameRoom.chat_history` | keeps the latest 20 messages for new spectators | append O(1) |
 | Dicts | clients, rooms, leaderboard | look up a session or room by id, a player by name | O(1) average |
+| Ordered binary search tree (`LeaderboardBST`) | `rankings.py` | keeps standings ordered by wins and supports score updates | insert/search/delete O(h), full traversal O(n) |
 
 ### Big-O note
 
-Let R be rows, C columns (6 x 7 by default) and d the search depth.
+Let R be the number of rows, C the number of columns, and d the search depth.
+For standings, let n be the number of players and h the height of the tree.
 
-- **Minimax move hint** (`hint.suggest_best_move`, Max): a backtracking search - try a
-  move, recurse on the opponent's best reply, undo, try the next - to depth d = 4, scoring
-  each leaf by scanning every connect-4 window. Worst case **O(C^d * R * C)** time and
-  **O(d)** extra space (the recursion stack; the board is changed in place and undone).
-  Alpha-beta pruning with centre-first column ordering skips lines that cannot change the
-  answer, cutting the work to roughly O(C^(d/2) * R * C). On 6 x 7 at d = 4 that is at most
-  7^4 = 2401 leaf positions, and a hint returns in milliseconds. Immediate wins and blocks
-  are found first by the greedy check without searching.
+- **Easy AI.** Checks columns for an immediate win, then picks randomly among playable
+  columns if there is no winning move. Dropping a test piece and checking its four
+  directions costs O(max(R, C)), for **O(C × max(R, C))** time per move. Medium uses
+  Priye's greedy opponent, described in the original Big-O Analysis below.
+- **Hard AI and hints.** Both use depth-limited alpha-beta minimax. On a copy of the
+  board, the search tries each move, recurses on possible replies, and undoes each move.
+  At depth d it examines at most C^d leaf positions. Scoring scans the board's windows,
+  giving **O(C^d × R × C)** worst-case time for a fixed connect target. Alpha-beta pruning
+  can reduce the number of positions visited, and trying the centre columns first helps
+  cut off branches earlier.
+- **Wins leaderboard.** Insert, search, and delete take **O(h)** in
+  `LeaderboardBST`. A full reverse in-order traversal returns all n standings in
+  **O(n)** time. In a skewed tree, h can grow to n.
+- **Win-rate leaderboard.** The recursive `merge_sort_standings` splits the standings
+  in half, sorts each half, and merges the results. It guarantees **O(n log n)** time
+  with **O(n)** auxiliary space.
 
 ## Required Files
 

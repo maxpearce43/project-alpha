@@ -19,6 +19,11 @@ UNDO = "undo"                # {}
 HINT = "hint"                # {}  (server replies with HINT too)
 LEADERBOARD = "leaderboard"  # {}  (server replies with LEADERBOARD too)
 CHAT = "chat"                # {"text": str}  (server forwards CHAT too)
+HISTORY = "history"          # {}  (server replies with HISTORY too)
+ROOMS = "rooms"              # {}  (server replies with ROOMS too)
+SPECTATE = "spectate"        # {"room_id": int}
+REMATCH = "rematch"          # {}  (server replies with REMATCH too)
+STATS = "stats"              # {}  (server replies with STATS too)
 QUIT = "quit"                # {}
 
 # Server -> Client message types
@@ -27,6 +32,9 @@ WAITING = "waiting"          # {"message": str}
 MATCH_START = "match_start"  # {"room_id", "mode", "piece", "opponent", "turn", "board", "grid"}
 BOARD_UPDATE = "board_update"  # {"turn", "board", "grid", ...}
 GAME_OVER = "game_over"      # {"reason": "win" | "draw" | "disconnect", "winner", ...}
+SPECTATE_START = "spectate_start"
+REMATCH_OFFERED = "rematch_offered"
+TIMER_WARNING = "timer_warning"
 ERROR = "error"              # {"message": str}
 
 
